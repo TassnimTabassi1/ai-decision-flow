@@ -85,3 +85,9 @@ lib/utils.ts            shadcn helper (cn)
 - Run state is kept **in memory** by the Next.js server (fine for local development; a real deployment would store it in a database or use Inngest Realtime).
 - The UI **polls** the run state every 0.8 s instead of using a live connection.
 - Free models can be slow (several seconds per decision).
+
+## What I learned: a precise question gives a precise decision
+
+With the input "Hello, how much does your premium plan cost per month?", the vague question *"Is this a support request?"* got **YES** from the model (a customer asking something looked like "support"), so the run went to **Support Node**: wrong branch.
+After making the question precise, *"Is the customer reporting a problem or asking for help with something they already bought (an order, an account, an invoice)?"*, the model answered **NO**, then **YES** to the pricing question, and the run reached **Sales Node**: right branch.
+Each node's question is effectively a prompt: the quality of the workflow depends on how clearly each YES/NO question is written.
