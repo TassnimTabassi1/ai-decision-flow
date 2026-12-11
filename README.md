@@ -46,6 +46,20 @@ Example: *"Is this a support request?"* → `YES` → **Support Node**, `NO` →
 
 Because the LLM call is inside `step.run`, Inngest stores each answer: if a later step fails and is retried, the earlier steps are **not** sent to the model again.
 
+## Polish (Phase 4)
+
+Seven improvements (the assignment asks for at least 3):
+
+| Feature | What it does |
+|---|---|
+| **Visual execution state** | while a run is going, each node shows its state: running (amber, pulsing), YES (green), NO (red), reached End (violet), error (red) |
+| **Animated active edges** | the edges the run actually took are animated and thicker; the others fade |
+| **Execution logs panel** | right-hand panel: every step in execution order, with question, YES/NO answer, duration, retries and errors |
+| **Save / load workflows** | "Save" stores the workflow in the browser, "Load" restores it (plus automatic autosave) |
+| **JSON export / import** | download the workflow as `workflow.json` and import it again |
+| **Error handling + retry failed nodes** | clear messages (invalid graph, Inngest not running, model did not answer YES/NO); a failed step is **retried by Inngest** up to 2 times and the panel shows the attempt number; if it still fails the run is marked *failed* |
+| **Execution history** | the last 20 runs (time, result, number of steps, duration), kept in the browser |
+
 ## Project structure
 
 ~~~
@@ -55,7 +69,7 @@ app/
   api/run/route.ts      POST: validate the graph, send the "workflow/run" event
   api/runs/[runId]/     GET: live state of a run (polled by the UI)
 components/ui/          shadcn components (button, input, textarea, badge, card)
-components/flow/        FlowEditor, StartNode, DecisionNode, EndNode, BranchEdge
+components/flow/        FlowEditor, StartNode, DecisionNode, EndNode, BranchEdge, LogsPanel, status
 lib/graph.ts            node/edge types, YES/NO edge helper, example workflow
 inngest/
   client.ts             Inngest client
@@ -65,3 +79,9 @@ lib/workflow.ts         graph validation + "which edge next"
 lib/runs.ts             in-memory run state (execution order, answers, errors)
 lib/utils.ts            shadcn helper (cn)
 ~~~
+
+## Limits (honest notes)
+
+- Run state is kept **in memory** by the Next.js server (fine for local development; a real deployment would store it in a database or use Inngest Realtime).
+- The UI **polls** the run state every 0.8 s instead of using a live connection.
+- Free models can be slow (several seconds per decision).
