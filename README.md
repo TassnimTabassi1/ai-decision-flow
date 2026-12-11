@@ -32,17 +32,36 @@ Environment variables (`.env.local`, git-ignored):
 - **Edges**: three edge types, `yes` (green), `no` (red) and `next` (grey, from Start). Each handle has at most one outgoing edge: connecting it again replaces the old edge.
 - The graph is **saved automatically** in the browser (localStorage) and reloaded on the next visit. "Reset example" restores the demo flow.
 
+## How execution works (Phase 3)
+
+1. **Run workflow** sends the graph (nodes and edges, without positions) to `POST /api/run`.
+2. The API validates it (one Start node with an input, connected; no empty question) and sends the Inngest event `workflow/run`.
+3. The Inngest function `run-workflow` starts at the node after Start and walks the graph:
+   - **AI decision node** → one Inngest step: `step.run("step-<i>-decide-<nodeId>")` sends the question + input to the LLM. The model must answer only `YES` or `NO` (anything else is an error, and Inngest retries the step).
+   - the answer picks the edge: `YES` → the green edge, `NO` → the red edge;
+   - **End node** → one last step, and the run stops with that result.
+4. Every step updates the run state (execution order, answer, duration, attempts). The UI polls `GET /api/runs/<runId>` to show it.
+
+Example: *"Is this a support request?"* → `YES` → **Support Node**, `NO` → next question → **Sales Node** or **General Inbox**.
+
+Because the LLM call is inside `step.run`, Inngest stores each answer: if a later step fails and is retried, the earlier steps are **not** sent to the model again.
+
 ## Project structure
 
 ~~~
 app/
   page.tsx              the editor page
   api/inngest/route.ts  Inngest endpoint (the dev server calls it)
+  api/run/route.ts      POST: validate the graph, send the "workflow/run" event
+  api/runs/[runId]/     GET: live state of a run (polled by the UI)
 components/ui/          shadcn components (button, input, textarea, badge, card)
 components/flow/        FlowEditor, StartNode, DecisionNode, EndNode, BranchEdge
 lib/graph.ts            node/edge types, YES/NO edge helper, example workflow
 inngest/
   client.ts             Inngest client
-  functions.ts          Inngest functions
+  functions.ts          Inngest functions (run-workflow: one step per node)
+lib/llm.ts              askYesNo(): OpenAI SDK call, YES/NO only
+lib/workflow.ts         graph validation + "which edge next"
+lib/runs.ts             in-memory run state (execution order, answers, errors)
 lib/utils.ts            shadcn helper (cn)
 ~~~
