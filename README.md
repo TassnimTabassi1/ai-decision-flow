@@ -24,6 +24,14 @@ Environment variables (`.env.local`, git-ignored):
 | `LLM_MODEL` | model name (e.g. `openrouter/free`) |
 | `INNGEST_DEV` | `1` = use the local Inngest dev server, no account needed |
 
+## The editor (Phase 2)
+
+- **Start node**: the input text the workflow decides about (for example a customer message).
+- **AI decision node**: an editable YES/NO question, with a green **YES** handle and a red **NO** handle.
+- **End node**: a named result (for example "Support Node").
+- **Edges**: three edge types, `yes` (green), `no` (red) and `next` (grey, from Start). Each handle has at most one outgoing edge: connecting it again replaces the old edge.
+- The graph is **saved automatically** in the browser (localStorage) and reloaded on the next visit. "Reset example" restores the demo flow.
+
 ## Project structure
 
 ~~~
@@ -31,6 +39,8 @@ app/
   page.tsx              the editor page
   api/inngest/route.ts  Inngest endpoint (the dev server calls it)
 components/ui/          shadcn components (button, input, textarea, badge, card)
+components/flow/        FlowEditor, StartNode, DecisionNode, EndNode, BranchEdge
+lib/graph.ts            node/edge types, YES/NO edge helper, example workflow
 inngest/
   client.ts             Inngest client
   functions.ts          Inngest functions
